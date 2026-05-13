@@ -92,15 +92,17 @@ jobs:
         run: |
           ctest --test-dir build --output-on-failure
 
-      - name: Collect binaries
+      - name: Collect and rename binaries
         shell: bash
         run: |
           mkdir package
-
-          cp "build/app" package/ 2>/dev/null || true
-          cp "build/app.exe" package/ 2>/dev/null || true
-
-          echo "Built files:"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            cp build/app.exe "package/app-windows-${{ runner.arch }}.exe"
+          elif [[ "$RUNNER_OS" == "Linux" ]]; then
+            cp build/app "package/app-linux-${{ runner.arch }}"
+          elif [[ "$RUNNER_OS" == "macOS" ]]; then
+            cp build/app "package/app-macos-${{ runner.arch }}"
+          fi
           ls -R package
 
       - name: Upload artifacts
