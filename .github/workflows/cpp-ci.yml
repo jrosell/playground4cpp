@@ -92,3 +92,48 @@ jobs:
         shell: bash
         run: |
           ctest --test-dir build --output-on-failure
+
+      - name: Package binaries
+        shell: bash
+        run: |
+          mkdir package
+
+          cp "build/app" package/ 2>/dev/null || true
+          cp "build/app.exe" package/ 2>/dev/null || true
+
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            7z a "app-${{ runner.os }}-${{ runner.arch }}.zip" ./package/*
+          else
+            tar -czf "app-${{ runner.os }}-${{ runner.arch }}.tar.gz" -C package .
+          fi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            *.zip
+            *.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Show downloaded files
+        run: find artifacts -type f
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
